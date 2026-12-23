@@ -35,7 +35,7 @@ export async function updateBot(params: BotUpdateParams, context: RpcContext) {
       throw new InvalidArgumentError(refusal)
     }
   }
-  if (u.larkGroupReplyMode !== undefined) {
+  if (u.larkGroupReplyMode !== undefined || u.setLarkGroupReplyMode !== undefined) {
     const refusal = 'Only the owner can change how this bot replies in Feishu / Lark groups.'
     ownerOnly(context, refusal)
     if (isTeammate) {

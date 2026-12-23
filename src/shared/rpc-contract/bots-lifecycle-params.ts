@@ -4,6 +4,7 @@ import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { BOT_IMPORT_REPLY_MAX, BotImportFromSchema } from '../bots/bot-import'
 import { AGENT_CHAT_PERMISSION_MODES } from '../agent-launch/permissions/agent-chat-permission-mode'
 import { LarkGroupReplyModeSchema } from '../connector-bot-lark-contract'
+import { LarkGroupReplyModeOverrideUpdateSchema } from '../bots/bot-lark-group-reply-mode-updates'
 import {
   BOT_AGENTS,
   BOT_MAX_CONNECTOR_WORKSPACES,
@@ -212,6 +213,8 @@ export const BotUpdate = lazyZodSchema(() =>
         telegramBots: z.array(BotTelegramBotSchema).max(BOT_MAX_CONNECTOR_WORKSPACES).optional(),
         larkApps: z.array(BotLarkAppSchema).max(BOT_MAX_CONNECTOR_WORKSPACES).optional(),
         larkGroupReplyMode: LarkGroupReplyModeSchema.optional(),
+        /** Sets or clears one (appId, chatId) reply-mode override atomically on the host. */
+        setLarkGroupReplyMode: LarkGroupReplyModeOverrideUpdateSchema.optional(),
         skillProjects: z.array(z.string().min(1)).max(BOT_MAX_SKILL_PROJECTS).optional(),
         projectId: z.string().min(1).max(256).nullable().optional(),
         projectSecretGrants: z.array(z.string().min(1).max(128)).max(100).optional(),

@@ -16,6 +16,10 @@ import { botLookAround, patchLookAround } from '../bots/bot-look-around'
 import { withBotOfferAnswer } from '../bots/bot-offer-answers'
 import { type BotCancelledWait, withBotCancelledWait } from '../bots/bot-cancelled-waits'
 import { withUnrecordedBotHomeAgents } from '../bots/bot-home-of'
+import {
+  applyLarkGroupReplyModeOverride,
+  pruneLarkGroupReplyOverrides
+} from '../bots/bot-lark-group-reply-mode-updates'
 import { OptionalBoolean, OptionalString, requiredString } from './rpc-param-primitives'
 import type { BotCreate, BotDelete, BotUpdate } from './bots-lifecycle-params'
 
@@ -233,6 +237,7 @@ export function applyBotUpdates(bot: Bot, updates: BotHostUpdates): Bot {
     removeMember,
     removeMembers,
     addMembers,
+    setLarkGroupReplyMode,
     lookAround,
     tidyUp,
     offerAnswer,
@@ -318,8 +323,19 @@ export function applyBotUpdates(bot: Bot, updates: BotHostUpdates): Bot {
         telegramBotIds.has(member.workspaceId)
     )
   }
+  if (setLarkGroupReplyMode) {
+    const nextOverrides = applyLarkGroupReplyModeOverride(
+      next.larkGroupReplyOverrides,
+      setLarkGroupReplyMode
+    )
+    if (nextOverrides) {
+      next.larkGroupReplyOverrides = nextOverrides
+    } else {
+      delete next.larkGroupReplyOverrides
+    }
+  }
   if (rest.larkApps) {
-    // Drop Lark access entries for apps removed from this record.
+    // Drop Lark access entries and group reply overrides for apps removed from this record.
     const appIds = new Set(rest.larkApps.map((app) => app.appId))
     next.members = next.members.filter(
       (member) =>
@@ -327,6 +343,12 @@ export function applyBotUpdates(bot: Bot, updates: BotHostUpdates): Bot {
         member.workspaceId === undefined ||
         appIds.has(member.workspaceId)
     )
+    const prunedOverrides = pruneLarkGroupReplyOverrides(next.larkGroupReplyOverrides, appIds)
+    if (prunedOverrides) {
+      next.larkGroupReplyOverrides = prunedOverrides
+    } else {
+      delete next.larkGroupReplyOverrides
+    }
   }
   if (permissionMode === null) {
     delete next.permissionMode

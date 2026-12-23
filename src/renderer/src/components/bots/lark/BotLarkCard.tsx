@@ -376,7 +376,16 @@ export function BotLarkCard(p: {
               </p>
             </div>
           </BotConnectorSection>
-          <LarkGroupReplyModeRow bot={bot} />
+          <LarkGroupReplyModeRow
+            bot={bot}
+            app={app}
+            ready={
+              face.kind === 'connected' ||
+              face.kind === 'pending-admin' ||
+              face.kind === 'pending-enable' ||
+              face.kind === 'missing-send-permission'
+            }
+          />
           <BotWhoCanAskInsetList bot={bot} service={people} />
           <LarkHearAppsNote
             bot={bot}

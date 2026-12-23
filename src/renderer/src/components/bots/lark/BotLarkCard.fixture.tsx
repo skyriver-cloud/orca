@@ -43,6 +43,10 @@ function stubLarkHost(live: ConnectorLarkAppStatus): void {
               people: [
                 { openId: 'ou_daniel', name: 'Daniel Cho' },
                 { openId: 'ou_priya', name: 'Priya Nair' }
+              ],
+              groups: [
+                { chatId: 'oc_eng', name: 'Engineering' },
+                { chatId: 'oc_release', name: 'Release Ops' }
               ]
             }
           }
@@ -91,6 +95,34 @@ export const mainChatReplies = defineFixture({
     <Frame>
       <BotLarkCard
         bot={{ ...INVENTED_BOT, larkGroupReplyMode: 'main_chat' }}
+        app={APP_RECORD}
+        defaultOpen
+      />
+    </Frame>
+  )
+})
+
+export const perGroupOverrides = defineFixture({
+  width: 440,
+  setup: () =>
+    stubLarkHost({
+      ...APP_RECORD,
+      botId: INVENTED_BOT.id,
+      groupMsgStatus: 'active',
+      wsState: 'connected'
+    }),
+  render: () => (
+    <Frame>
+      <BotLarkCard
+        bot={{
+          ...INVENTED_BOT,
+          larkGroupReplyMode: 'thread',
+          larkGroupReplyOverrides: {
+            [APP_RECORD.appId]: {
+              oc_eng: 'main_chat'
+            }
+          }
+        }}
         app={APP_RECORD}
         defaultOpen
       />

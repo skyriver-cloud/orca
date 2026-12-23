@@ -5,7 +5,12 @@ import {
   larkEndpoints,
   larkPermissionsImportJson
 } from './connector-bot-lark-contract'
-import { BotSchema, botLarkApps, botLarkGroupReplyMode } from './bot-types'
+import {
+  BotSchema,
+  botLarkApps,
+  botLarkGroupReplyMode,
+  botLarkGroupReplyModeState
+} from './bot-types'
 import { stampBotLinkOwners } from './bot-link-owners'
 import { applyBotUpdates, BotUpdate } from './rpc-contract/bots-params'
 import { conversationPlaceText } from './connectors/external-conversation-link'
@@ -115,13 +120,102 @@ describe('Feishu / Lark contracts and bot schema', () => {
     ).toBe(false)
   })
 
-  it('prunes Lark Who can ask members when their larkApp is removed and stamps link owners', () => {
+  it('round-trips per-group reply overrides, pins explicit same-as-default choices, clears on inherit, sanitizes corrupt keys, and prunes on app removal', () => {
+    const legacy = BotSchema.parse(baseBotRecord())
+    expect(legacy.larkGroupReplyOverrides).toBeUndefined()
+    expect(botLarkGroupReplyModeState(legacy, 'cli_a', 'oc_1')).toEqual({
+      override: null,
+      defaultMode: 'thread',
+      effective: 'thread',
+      inherited: true
+    })
+
+    // Malformed nested entries and prototype keys are dropped while valid overrides survive.
+    const sanitized = BotSchema.parse({
+      ...baseBotRecord(),
+      larkGroupReplyOverrides: {
+        cli_a: { oc_valid: 'main_chat', oc_bad: 'invalid', __proto__: 'main_chat' },
+        cli_empty: { oc_bad: 'nope' },
+        constructor: { oc_1: 'main_chat' }
+      }
+    })
+    expect(sanitized.larkGroupReplyOverrides).toEqual({
+      cli_a: { oc_valid: 'main_chat' }
+    })
+
+    // Explicitly pinning a mode equal to the current bot default still persists an override.
+    const pinnedSameAsDefault = applyBotUpdates(legacy, {
+      setLarkGroupReplyMode: { appId: 'cli_a', chatId: 'oc_pin', mode: 'thread' }
+    })
+    expect(pinnedSameAsDefault.larkGroupReplyOverrides).toEqual({
+      cli_a: { oc_pin: 'thread' }
+    })
+    const afterDefaultChange = applyBotUpdates(pinnedSameAsDefault, {
+      larkGroupReplyMode: 'main_chat'
+    })
+    expect(botLarkGroupReplyModeState(afterDefaultChange, 'cli_a', 'oc_pin')).toEqual({
+      override: 'thread',
+      defaultMode: 'main_chat',
+      effective: 'thread',
+      inherited: false
+    })
+    expect(botLarkGroupReplyModeState(afterDefaultChange, 'cli_a', 'oc_other')).toEqual({
+      override: null,
+      defaultMode: 'main_chat',
+      effective: 'main_chat',
+      inherited: true
+    })
+
+    // Selecting inherit clears the override and removes empty maps cleanly.
+    const cleared = applyBotUpdates(afterDefaultChange, {
+      setLarkGroupReplyMode: { appId: 'cli_a', chatId: 'oc_pin', mode: 'inherit' }
+    })
+    expect(cleared.larkGroupReplyOverrides).toBeUndefined()
+    expect(botLarkGroupReplyModeState(cleared, 'cli_a', 'oc_pin')).toEqual({
+      override: null,
+      defaultMode: 'main_chat',
+      effective: 'main_chat',
+      inherited: true
+    })
+
+    // BotUpdate strict validation accepts valid choices and rejects invalid/prototype keys.
+    expect(
+      BotUpdate.safeParse({
+        botId: 'bot-scout',
+        updates: {
+          setLarkGroupReplyMode: { appId: 'cli_a', chatId: 'oc_1', mode: 'inherit' }
+        }
+      }).success
+    ).toBe(true)
+    expect(
+      BotUpdate.safeParse({
+        botId: 'bot-scout',
+        updates: {
+          setLarkGroupReplyMode: { appId: 'cli_a', chatId: 'constructor', mode: 'main_chat' }
+        }
+      }).success
+    ).toBe(false)
+    expect(
+      BotUpdate.safeParse({
+        botId: 'bot-scout',
+        updates: {
+          setLarkGroupReplyMode: { appId: 'cli_a', chatId: 'oc_1', mode: 'invalid' }
+        }
+      }).success
+    ).toBe(false)
+  })
+
+  it('prunes Lark Who can ask members and group reply overrides when their larkApp is removed and stamps link owners', () => {
     const existing = BotSchema.parse({
       ...baseBotRecord(),
       larkApps: [
         { appId: 'cli_testapp00000001', region: 'lark' },
         { appId: 'cli_testapp00000002', region: 'feishu' }
       ],
+      larkGroupReplyOverrides: {
+        cli_testapp00000001: { oc_1: 'main_chat' },
+        cli_testapp00000002: { oc_2: 'thread' }
+      },
       members: [
         { id: 'ou_member1', name: 'Sam', source: 'lark', workspaceId: 'cli_testapp00000001' },
         { id: 'ou_member2', name: 'Lin', source: 'lark', workspaceId: 'cli_testapp00000002' },
@@ -136,6 +230,9 @@ describe('Feishu / Lark contracts and bot schema', () => {
       { id: 'ou_member2', name: 'Lin', source: 'lark', workspaceId: 'cli_testapp00000002' },
       { id: 'U123', name: 'Pat', source: 'slack', workspaceId: 'T1' }
     ])
+    expect(updated.larkGroupReplyOverrides).toEqual({
+      cli_testapp00000002: { oc_2: 'thread' }
+    })
 
     const stamped = stampBotLinkOwners(existing, updated, () => 'orca_user_1')
     expect(botLarkApps(stamped)[0]?.ownerUserId).toBe('orca_user_1')

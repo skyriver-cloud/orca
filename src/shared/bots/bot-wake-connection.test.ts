@@ -40,6 +40,7 @@ const BOT_FIELD_WAKE_CLASSIFICATION: Record<keyof Bot, 'wake' | 'other'> = {
   telegramBots: 'wake',
   larkApps: 'wake',
   larkGroupReplyMode: 'other',
+  larkGroupReplyOverrides: 'other',
   slackMirror: 'other',
   google: 'other',
   googleAccounts: 'other',

@@ -17,6 +17,23 @@ export const DEFAULT_LARK_GROUP_REPLY_MODE: LarkGroupReplyMode = 'thread'
 
 export const LarkGroupReplyModeSchema = lazyZodSchema(() => z.enum(LARK_GROUP_REPLY_MODES))
 
+export const LARK_GROUP_REPLY_MODE_CHOICES = ['inherit', ...LARK_GROUP_REPLY_MODES] as const
+export type LarkGroupReplyModeChoice = (typeof LARK_GROUP_REPLY_MODE_CHOICES)[number]
+
+export const LarkGroupReplyModeChoiceSchema = lazyZodSchema(() =>
+  z.enum(LARK_GROUP_REPLY_MODE_CHOICES)
+)
+
+export const BOT_MAX_LARK_GROUP_REPLY_OVERRIDES = 200
+
+export type LarkGroupReplyModeState = {
+  /** Explicit per-group override; null means this group inherits the bot default. */
+  override: LarkGroupReplyMode | null
+  defaultMode: LarkGroupReplyMode
+  effective: LarkGroupReplyMode
+  inherited: boolean
+}
+
 export const BOT_LARK_OFF = 'lark_off'
 
 export const LARK_CONNECT_ERRORS = {

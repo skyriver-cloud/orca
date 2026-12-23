@@ -35051,8 +35051,14 @@
         "groupReplyModeLabel": "New @mentions",
         "groupReplyModeMainChat": "Reply in main chat",
         "groupReplyModeThread": "Reply in thread",
+        "groupReplyModeInherit": "Inherit ({{mode}})",
         "groupRepliesTitle": "Group replies",
-        "groupReplyModeHelp": "Applies to new @mentions in group main chats. Replies inside existing threads stay in their thread."
+        "groupReplyModeHelp": "Applies to new @mentions in group main chats. Replies inside existing threads stay in their thread.",
+        "groupOverridesTitle": "Per-group overrides",
+        "groupOverrideInherited": "Inheriting bot default",
+        "groupOverridePinned": "Pinned for this group",
+        "groupOverrideSelectAria": "Reply mode for {{group}}",
+        "groupOverridesLoadFailed": "Could not load groups."
       }
     },
     "toolOauth": {

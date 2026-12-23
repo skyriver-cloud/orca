@@ -13,8 +13,16 @@ import {
 import { normalizeTelegramUsername } from './connector-bot-telegram-contract'
 import {
   DEFAULT_LARK_GROUP_REPLY_MODE,
-  type LarkGroupReplyMode
+  type LarkGroupReplyMode,
+  type LarkGroupReplyModeChoice,
+  type LarkGroupReplyModeState
 } from './connector-bot-lark-contract'
+import {
+  botLarkGroupReplyModeOverride as lookupLarkGroupReplyModeOverride,
+  botLarkGroupReplyOverridesForApp as lookupLarkGroupReplyOverridesForApp,
+  resolveLarkGroupReplyModeState,
+  type LarkGroupReplyOverrides
+} from './bots/bot-lark-group-reply-modes'
 
 export {
   BOT_HELD_BACK_AGENTS,
@@ -113,6 +121,34 @@ export function botLarkGroupReplyMode(
   bot: Pick<Bot, 'larkGroupReplyMode'> | null | undefined
 ): LarkGroupReplyMode {
   return bot?.larkGroupReplyMode ?? DEFAULT_LARK_GROUP_REPLY_MODE
+}
+
+export type { LarkGroupReplyModeChoice, LarkGroupReplyModeState, LarkGroupReplyOverrides }
+
+/** Explicit per-group reply-mode overrides saved for one Feishu/Lark app on this bot. */
+export function botLarkGroupReplyOverridesForApp(
+  bot: Pick<Bot, 'larkGroupReplyOverrides'> | null | undefined,
+  appId: string
+): Record<string, LarkGroupReplyMode> {
+  return lookupLarkGroupReplyOverridesForApp(bot?.larkGroupReplyOverrides, appId)
+}
+
+/** Explicit per-group override for `(appId, chatId)`, or null when inheriting the bot default. */
+export function botLarkGroupReplyModeOverride(
+  bot: Pick<Bot, 'larkGroupReplyOverrides'> | null | undefined,
+  appId: string,
+  chatId: string
+): LarkGroupReplyMode | null {
+  return lookupLarkGroupReplyModeOverride(bot?.larkGroupReplyOverrides, appId, chatId)
+}
+
+/** Full reply-mode state (override, bot default, effective mode, and inherited flag) for `(bot, appId, chatId)`. */
+export function botLarkGroupReplyModeState(
+  bot: Pick<Bot, 'larkGroupReplyMode' | 'larkGroupReplyOverrides'> | null | undefined,
+  appId: string,
+  chatId: string
+): LarkGroupReplyModeState {
+  return resolveLarkGroupReplyModeState(bot, appId, chatId)
 }
 
 /** "@name" for a linked Telegram bot. */

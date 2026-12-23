@@ -21,6 +21,7 @@ import { DISCORD_SNOWFLAKE_PATTERN } from '../connector-bot-discord-contract'
 import { BOT_AGENTS } from './bot-agents'
 import { TELEGRAM_NUMERIC_ID_PATTERN } from '../connector-bot-telegram-contract'
 import { LarkGroupReplyModeSchema, LarkRegionSchema } from '../connector-bot-lark-contract'
+import { LarkGroupReplyOverridesSchema } from './bot-lark-group-reply-modes'
 
 export { BOT_AGENTS, BOT_HELD_BACK_AGENTS } from './bot-agents'
 
@@ -221,6 +222,8 @@ export const BotSchema = lazyZodSchema(() =>
       .catch(undefined),
     /** Default reply placement for new top-level @mentions in Feishu/Lark group chats; absent is `thread`. */
     larkGroupReplyMode: LarkGroupReplyModeSchema.optional().catch(undefined),
+    /** Per-(appId, chatId) explicit group reply-mode overrides; absent entries inherit `larkGroupReplyMode`. */
+    larkGroupReplyOverrides: LarkGroupReplyOverridesSchema,
     /** Whether a new Slack thread's chat posts the owner's Orca messages back to it; absent is on.
      *  Teammates' DMs and group DMs start off whatever this says. */
     slackMirror: z.boolean().optional().catch(undefined),
